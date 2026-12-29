@@ -83,6 +83,7 @@ body{background:#121416}
 .ready .body{visibility:visible}
 .ready>img,.done>img{visibility:hidden}
 .gears{clip-path:ellipse(48.6% 48.6% at 50.6% 50.2%);object-fit:fill;opacity:0;transition:opacity .12s} .gears.on{opacity:1}
+.train{object-fit:fill;opacity:0;transition:opacity .3s} .train.on{opacity:1}
 .film{visibility:hidden;transition:opacity .12s}
 .film.on{visibility:visible}
 .film.gone{opacity:0}
@@ -104,7 +105,7 @@ body{background:#121416}
 <p>3D 설계와 레이저 가공, 전자회로, 코딩, AI를 함께 다룹니다.</p>
 </div>
 <figure>
-<div id="watch" role="img" aria-label="현재 시각을 가리키며 흔들리는 오토매틱 회중시계입니다."><img src="clock/first.webp" alt="" draggable="false"></div>
+<div id="watch" role="img" aria-label="현재 시각을 가리키는 오토매틱 회중시계입니다."><img src="clock/first.webp" alt="" draggable="false"></div>
 <figcaption>3D로 설계한 회중시계가 지금 시각을 가리킵니다.</figcaption>
 </figure>
 <p class="credit">시계의 기어 설계 출처: <a href="https://openmovement.org/project/om10/">openmovement OM10</a>(© Association openmovement)을 고쳐 만들었으며, 이 3D 설계와 여기서 만든 그림, 영상은 <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.ko">CC BY-SA 3.0</a> 조건을 따릅니다.</p>
@@ -113,11 +114,11 @@ body{background:#121416}
 
 <script>
 {
-const STEPS_DONE=6,HOLD_E=2.3**2*(1-Math.cos(.09));
+const STEPS_DONE=6,TRAIN_BOX=[615/1400,777/1400,356/1400,468/1400];
 const TAU=Math.PI*2, still=matchMedia('(prefers-reduced-motion:reduce)'), narrow=matchMedia('(max-width:760px)');
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), mix=(a,b,t)=>a+(b-a)*t;
 const ease=(p,a,b)=>{const t=clamp((p-a)/(b-a));return t*t*(3-2*t)};
-const PHYS_DT=1/240, W2=2.3**2, REST_AMP=.1, MAX_AMP=.36, ROTOR_K=13, ROTOR_C=1.3, SWAY_C=.09, SWAY_STICK=.02;
+const PHYS_DT=1/240, W2=2.3**2, REST_AMP=.1, MAX_AMP=.36, ROTOR_K=13, ROTOR_C=1.3, SWAY_C=.28, SWAY_STICK=.05;
 // 사슬(길이 4.76)에 시계(무게중심까지 6.24, 회전 반지름 3.25)가 달린 두 진자. 시계가 사슬보다 훨씬 무거워 사슬은 팽팽하다.
 // 작은 각에서는 두 움직임의 합이다: 함께 흔들리는 것(th)과, 고리에서 꺾이며 4.23배 빠르게 까딱이는 것(q).
 // 사슬은 th에서 시계의 0.86배, q에서는 시계 반대쪽으로 1.525배 기운다. 까딱임은 고리의 마찰로 먼저 멎는다
@@ -168,8 +169,8 @@ function stepMotion(s,live){
   // 마찰은 까딱이는 속도를 0까지만 줄인다
   const free=s.qv+(-BEND_W2*s.q-BEND_C*s.qv)*h,nod=free-Math.sign(free)*Math.min(Math.abs(free),BEND_STICK*h),bend=(nod-s.qv)/h;
   const slope=(th,om,ph,pv)=>{
-    // 메인 화면에서는 멎지 않는다. 약 5도보다 작아지면 조금씩 밀어 주고, 크게 흔들리면 3초쯤에 걸쳐 고르게 줄어 다시 약 5도로 돌아온다
-    const E=energy(th,om),g=1.3*(E-HOLD_E)/Math.max(E,HOLD_E);
+    // 처음 매달릴 때만 저절로 흔들리기 시작하고, 그 뒤에는 10초쯤에 걸쳐 멎는다. V4보다 빨리 멎게 한 것이다
+    const E=energy(th,om),g=s.starting?2.6*(E-REST_E)/Math.max(E,REST_E):SWAY_C*(1+SWAY_STICK/Math.sqrt(2*E/W2+1e-9));
     const acc=-W2*Math.sin(th)-g*om;
     const tilt=f*(th+s.q);
     return [om,acc,pv,-20*Math.sin(ph+tilt)-f*(acc+bend)-(ROTOR_K-1)*f*(acc+BEND_PULL*bend)*Math.cos(ph+tilt)-(ROTOR_C+(live?0:8*(1-f)))*pv];
@@ -187,6 +188,7 @@ function stepMotion(s,live){
   s.pv+=delta(3);
   s.qv=nod;s.q+=nod*h;
   if(s.starting&&energy(s.th,s.om)>=potential(.098))s.starting=false;
+  if(!s.starting&&energy(s.th,s.om)<potential(2e-4))s.th=s.om=0;
   if(s.fade===0){s.th=s.om=s.q=s.qv=s.pv=0;s.starting=true;s.ry.fill(0);s.rv.fill(0)}
 }
 const ANCHOR_LINK=8, LINK_COUNT=13, ANCHOR_Y=11, BOW_JOIN=6.24;
@@ -224,11 +226,12 @@ function caseDistance(x,y,midX,midY,midZ,yaw,pitch,slope){
 }
 const zoomFor=amp=>1+.18*clamp((amp-REST_AMP)/(MAX_AMP-REST_AMP));
 const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],[0.19699,-0.12963,30.50152]],"box":[0.26429,0.41714,0.48857,0.49357]},"drive":{"h":[[2.457,-0.06482,11.4706],[0.05622,-2.46394,18.55218],[0.19699,-0.12963,30.37548]],"box":[0.29857,0.53143,0.15714,0.15786]},"glass":{"h":[[2.457,-0.06482,15.66475],[0.05622,-2.46394,20.28719],[0.19699,-0.12963,30.25857]],"box":[0.20214,0.35429,0.61571,0.62214]},"links":[{"box":[0.46,0.08786,0.08,0.12],"at":[0.50016,0.14857],"x":0,"y":6.52},{"box":[0.46,0.04286,0.08,0.12],"at":[0.50016,0.10356],"x":0,"y":7.08},{"box":[0.46,-0.00214,0.08,0.12],"at":[0.50016,0.05834],"x":0,"y":7.64},{"box":[0.46,-0.04714,0.08,0.12],"at":[0.50016,0.01291],"x":0,"y":8.2},{"box":[0.46,-0.09286,0.08,0.12],"at":[0.50016,-0.03275],"x":0,"y":8.76}],"dialBox":[0.24857,0.40214,0.51857,0.52357],"second":{"h":[[2.457,-0.06482,15.78791],[0.05622,-2.46394,24.96442],[0.19699,-0.12963,30.74395]],"box":[0.46571,0.76429,0.09571,0.09571]},"hour":{"h":[[2.457,-0.06482,15.66537],[0.05622,-2.46394,20.30938],[0.19699,-0.12963,30.33631]],"box":[0.27071,0.42286,0.48214,0.48714]},"minute":{"h":[[2.457,-0.06482,15.66459],[0.05622,-2.46394,20.28165],[0.19699,-0.12963,30.23913]],"box":[0.23071,0.38286,0.56143,0.56714]},"balance":{"box":[0.27,0.62,0.2,0.22],"frames":16}};
-// 메인 화면 시계: 조립 영상 → 바늘 끼우기 → 유리가 닫히며 탕 → 안쪽 톱니와 바늘이 함께 돌아 현재 시각 → 작은 폭의 주기 운동
+// 메인 화면 시계: 조립 영상 → 바늘 끼우기 → 유리가 닫히며 탕 → 안쪽 톱니와 바늘이 함께 돌아 현재 시각 → 10초쯤 흔들리다 가만히 선다
+// 가만히 선 뒤에는 바늘, 밸런스, 안쪽 톱니(1분짜리 영상)만 움직인다
 // 3D를 실시간으로 그리지 않는다. V4에서 찍어 둔 층(몸통, 밸런스, 로터, 바늘, 유리, 사슬)을 겹쳐 놓고 돌리고 기울이기만 한다
 (()=>{
   const el=document.getElementById('watch'),DIR='clock/',TURN=Math.PI/6;
-  const SEEN='watch-assembled',AGAIN=30*864e5,DOWN=.15,HANDS=[.05,.2,.35],PIN=.17,GLASS=.5,STRIKE=.85,HOP=1.3,SOFT_HOP=.45,FALL=30,HIT=-.68,SOFT_HIT=-.32;
+  const SEEN='watch-assembled',AGAIN=30*864e5,DOWN=.15,HANDS=[.05,.2,.35],PIN=.17,GLASS=.5,STRIKE=.85,HOP=.8,SOFT_HOP=.3,FALL=30,HIT=-.42,SOFT_HIT=-.24;
   let seenAt=0;try{seenAt=+localStorage.getItem(SEEN)||0}catch{}
   let film=null,shown=false,over=false,landed=null,played=false,struck=null,told=1,extra=0,gears=null,jump=0,snapped=true;
   const body=document.createElement('div');body.className='body';
@@ -244,7 +247,7 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
   const LINKS=PLACE.links.slice(0,3),CELLS=PLACE.links.length;
   for(let i=3;i<=ANCHOR_LINK;i++){const a=LINKS[i-1],b=LINKS[i-2];LINKS.push({box:[a.box[0],b.box[1]+2*(a.at[1]-b.at[1]),...a.box.slice(2)],at:[a.at[0],2*a.at[1]-b.at[1]],x:0,y:2*a.y-b.y})}
   const links=[];for(const i of [7,5,3,1,8,6,4,2,0]){const n=sheet('links',LINKS[i].box,CELLS,1);n.show(i<3?i:i%2?1:2);n.link=i;n.style.transformOrigin="50% 50%";links.push(n)}
-  const beat=sheet('balance',PLACE.balance.box,4,4),inside=layer('',PLACE.rotor.box),drive=waits(layer('drive',PLACE.drive.box));waits(layer('drive-over',PLACE.drive.box));
+  const slow=layer('',TRAIN_BOX),beat=sheet('balance',PLACE.balance.box,4,4),inside=layer('',PLACE.rotor.box),drive=waits(layer('drive',PLACE.drive.box));waits(layer('drive-over',PLACE.drive.box));
   const rotor=waits(layer('rotor',PLACE.rotor.box));waits(layer('dial',PLACE.dialBox));
   const second=sheet('second',PLACE.second.box,4,3),hour=layer('',PLACE.hour.box),minute=layer('',PLACE.minute.box),glass=waits(layer('glass',PLACE.glass.box));
   const hands=[hour,minute,second];for(const n of hands)n.in=0;glass.in=0;
@@ -340,7 +343,7 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
     body.style.transform=`translate(${(p.x*unit).toFixed(2)}px,${(-p.y*unit).toFixed(2)}px) rotate(${(-p.tilt).toFixed(5)}rad)`;
   }
   function wake(){if(seen&&w&&!document.hidden&&!raf)raf=requestAnimationFrame(frame)}
-  function pause(){if(raf)cancelAnimationFrame(raf);clearTimeout(timer);raf=0;last=null;carry=0;if(film&&!over)film.pause();if(struck!==null)dropGears()}
+  function pause(){if(raf)cancelAnimationFrame(raf);clearTimeout(timer);raf=0;last=null;carry=0;if(film&&!over)film.pause();if(struck!==null)dropGears();stopTrain()}
   function frame(now){
     raf=0;clearTimeout(timer);if(!seen||document.hidden)return;
     const dt=last===null?0:Math.min(.05,(now-last)/1000);last=now;
@@ -354,15 +357,32 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
     }
     if(!shown){wake();return}
     const reduced=still.matches;
-    if(!reduced){carry+=dt;while(carry>=PHYS_DT){stepMotion(s,true);carry-=PHYS_DT}beat.show(Math.floor((now-struck)/1000*3.5%1*16))}
+    const calm=!reduced&&settled();
+    if(!reduced){if(calm)carry=0;else{carry+=dt;while(carry>=PHYS_DT){stepMotion(s,true);carry-=PHYS_DT}}beat.show(Math.floor((now-struck)/1000*3.5%1*(calm?8:16))*(calm?2:1))}
     sinceHit=(now-struck)/1000;
     // 사슬이 탁 펴지는 순간 고리에 물결이 인다
     if(!snapped&&sinceHit>=2*Math.sqrt(2*jump/FALL)){snapped=true;for(let k=1;k<=RIPPLES;k++)s.rv[k]+=(k%2?1:-1)*.8*jump;s.qv+=.12*jump}
     told=reduced||!played?1:turned(sinceHit);
-    hang();
+    if(!reduced&&told===1)runTrain();
+    if(!calm)hang();
     tell();
-    if(reduced){last=null;timer=setTimeout(wake,1005-Date.now()%1000)}else wake();
+    if(reduced){last=null;timer=setTimeout(wake,1005-Date.now()%1000)}
+    // 가만히 선 뒤에는 1초에 28번만 그린다. CPU로만 그리는 컴퓨터에서 쓰는 힘이 크게 준다
+    else if(calm)timer=setTimeout(wake,1000/28-3);else wake();
   }
+  // 흔들림, 까딱임, 고리의 물결, 로터가 모두 멎었는지. 멎으면 시계 전체를 다시 그리지 않는다
+  const settled=()=>!jump&&energy(s.th,s.om)<potential(8e-4)&&Math.abs(s.qv)<1e-4&&Math.abs(s.pv)<.002&&Math.abs(Math.sin(s.ph))<.002&&s.ry.every(v=>!v);
+  // 연출이 끝나면 안쪽 톱니가 V4와 같은 실제 빠르기로 돈다. 1분짜리 영상을 되풀이한다. 재생이 막히면 톱니만 서 있다
+  let train=null;
+  function loadTrain(){
+    if(train||still.matches)return;
+    train=document.createElement('video');Object.assign(train,{muted:true,playsInline:true,loop:true,preload:'auto',disablePictureInPicture:true,src:DIR+'train.mp4'});
+    for(const [k,v] of [['muted',''],['playsinline',''],['aria-hidden','true']])train.setAttribute(k,v);
+    train.className='train';Object.assign(train.style,{position:'absolute',inset:0,width:'100%',height:'100%'});
+    train.addEventListener('playing',()=>train.classList.add('on'),{once:true});slow.append(train);
+  }
+  function runTrain(){if(train&&train.paused&&!train.asked&&train.readyState>2){train.asked=true;const p=train.play();if(p)p.catch(()=>{})}}
+  function stopTrain(){if(train){train.pause();train.asked=false}}
   // 탕 하는 순간부터 3초 동안 안쪽 톱니가 모두 도는 영상을 시계 안에 끼워 함께 흔든다. 도는 비율은 보기 좋게 정한 연출용이다
   // 아직 받지 못했거나 재생이 막히면 바늘만 돈다
   // 바늘도 촬영/톱니.js의 톱니와 같은 빠르기로 돌고 함께 멈춘다. 0에서 1까지
@@ -379,7 +399,7 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
     const p=g.play();if(p)p.catch(()=>{if(gears===g)dropGears()});
   }
   function dropGears(){if(!gears)return;const g=gears;gears=null;g.classList.remove('on');setTimeout(()=>{g.removeAttribute('src');g.remove()},160)}
-  // 탕: 오른쪽 앞에서 온 유리에 밀려 왼쪽으로 크게 흔들리다가 약 5도로 잦아든다
+  // 탕: 오른쪽 앞에서 온 유리에 밀려 왼쪽으로 흔들리다가 10초쯤 뒤에 멎는다
   function strike(force){if(still.matches)return;Object.assign(s,makeMotion(),{fade:1,starting:false});kick(s,force)}
   function finish(whole){
     if(over)return;over=true;played=whole;if(!whole)dropGears();
@@ -388,7 +408,7 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
     if(played){try{localStorage.setItem(SEEN,Date.now())}catch{}}
     else for(const n of hands)n.in=1;
     if(still.matches){landed=null;struck=0;glass.in=1}
-    last=null;wake();
+    loadTrain();last=null;wake();
   }
   // 자동 재생이 막히거나 너무 늦으면 기다리지 않고 완성된 시계로 넘어간다
   let movedAt=null,movedTo=-1;
@@ -416,7 +436,7 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
   new ResizeObserver(()=>{measure();if(w&&shown){hang();tell()}wake()}).observe(el);
   new IntersectionObserver(e=>{const v=e[e.length-1].isIntersecting;if(v===seen)return;seen=v;pause();if(v){play();wake()}}).observe(el);
   document.addEventListener('visibilitychange',()=>{pause();if(!document.hidden&&seen){movedAt=null;play();wake()}});
-  still.addEventListener('change',()=>{if(still.matches){Object.assign(s,makeMotion());if(film&&!over)finish(false)}else if(over)strike(SOFT_HIT);wake()});
+  still.addEventListener('change',()=>{if(still.matches){stopTrain();Object.assign(s,makeMotion());if(film&&!over)finish(false)}else if(over){loadTrain();strike(SOFT_HIT)}wake()});
 })();
 }
 </script>
