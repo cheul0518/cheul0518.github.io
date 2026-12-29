@@ -82,7 +82,6 @@ body{background:#121416}
 .body{visibility:hidden;will-change:transform}
 .ready .body{visibility:visible}
 .ready>img,.done>img{visibility:hidden}
-.gears{clip-path:ellipse(48.6% 48.6% at 50.6% 50.2%);object-fit:fill;opacity:0;transition:opacity .12s} .gears.on{opacity:1}
 .train{object-fit:fill;opacity:0;transition:opacity .3s} .train.on{opacity:1}
 .film{visibility:hidden;transition:opacity .12s}
 .film.on{visibility:visible}
@@ -226,7 +225,7 @@ function caseDistance(x,y,midX,midY,midZ,yaw,pitch,slope){
 }
 const zoomFor=amp=>1+.18*clamp((amp-REST_AMP)/(MAX_AMP-REST_AMP));
 const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],[0.19699,-0.12963,30.50152]],"box":[0.26429,0.41714,0.48857,0.49357]},"drive":{"h":[[2.457,-0.06482,11.4706],[0.05622,-2.46394,18.55218],[0.19699,-0.12963,30.37548]],"box":[0.29857,0.53143,0.15714,0.15786]},"glass":{"h":[[2.457,-0.06482,15.66475],[0.05622,-2.46394,20.28719],[0.19699,-0.12963,30.25857]],"box":[0.20214,0.35429,0.61571,0.62214]},"links":[{"box":[0.46,0.08357,0.08,0.12],"at":[0.50016,0.14408],"x":0,"y":6.576},{"box":[0.46,0.03,0.08,0.12],"at":[0.50016,0.09002],"x":0,"y":7.248},{"box":[0.46,-0.025,0.08,0.12],"at":[0.50016,0.03565],"x":0,"y":7.92},{"box":[0.46,-0.07929,0.08,0.12],"at":[0.50016,-0.01903],"x":0,"y":8.592}],"dialBox":[0.24857,0.40214,0.51857,0.52357],"second":{"h":[[2.457,-0.06482,15.78791],[0.05622,-2.46394,24.96442],[0.19699,-0.12963,30.74395]],"box":[0.46571,0.76429,0.09571,0.09571]},"hour":{"h":[[2.457,-0.06482,15.66537],[0.05622,-2.46394,20.30938],[0.19699,-0.12963,30.33631]],"box":[0.27071,0.42286,0.48214,0.48714]},"minute":{"h":[[2.457,-0.06482,15.66459],[0.05622,-2.46394,20.28165],[0.19699,-0.12963,30.23913]],"box":[0.23071,0.38286,0.56143,0.56714]},"balance":{"box":[0.27,0.62,0.2,0.22],"frames":16}};
-// 메인 화면 시계: 조립 영상 → 바늘 끼우기 → 유리가 닫히며 탕 → 안쪽 톱니와 바늘이 함께 돌아 현재 시각 → 10초쯤 흔들리다 가만히 선다
+// 메인 화면 시계: 조립 영상 → 바늘 끼우기 → 유리가 닫히며 탕 → 안쪽 톱니가 실제 빠르기로 돌기 시작하고 바늘은 현재 시각을 찾아간다 → 10초쯤 흔들리다 가만히 선다
 // 가만히 선 뒤에는 바늘, 밸런스, 안쪽 톱니(1분짜리 영상)만 움직인다
 // 3D를 실시간으로 그리지 않는다. V4에서 찍어 둔 층(몸통, 밸런스, 로터, 바늘, 유리, 사슬)을 겹쳐 놓고 돌리고 기울이기만 한다
 // V: 그림이나 영상을 새로 찍어 올릴 때 숫자를 올린다. 전에 받아 둔 옛 그림과 섞이지 않는다
@@ -234,7 +233,7 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
   const el=document.getElementById('watch'),DIR='clock/',V='?v=6',TURN=Math.PI/6;
   const SEEN='watch-assembled',AGAIN=30*864e5,DOWN=.15,HANDS=[.05,.2,.35],PIN=.17,GLASS=.5,STRIKE=.85,HOP=.8,SOFT_HOP=.3,FALL=30,HIT=-.42,SOFT_HIT=-.24;
   let seenAt=0;try{seenAt=+localStorage.getItem(SEEN)||0}catch{}
-  let film=null,shown=false,over=false,landed=null,played=false,struck=null,told=1,extra=0,gears=null,jump=0,snapped=true;
+  let film=null,shown=false,over=false,landed=null,played=false,struck=null,told=1,jump=0,snapped=true;
   const body=document.createElement('div');body.className='body';
   const layer=(name,box,inside=body)=>{const n=document.createElement('div');n.className='layer';n.box=box;inside.append(n);if(name){const i=new Image();i.src=DIR+name+'.webp'+V;i.alt='';i.draggable=false;n.append(i);n.img=i}return n};
   // 그림 하나를 받다가 끊기면 두 번까지 다시 받는다
@@ -248,7 +247,7 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
   const LINKS=PLACE.links.slice(0,2),CELLS=PLACE.links.length;
   for(let i=2;i<=ANCHOR_LINK;i++){const a=LINKS[i-1],b=LINKS[i-2];LINKS.push({box:[a.box[0],b.box[1]+2*(a.at[1]-b.at[1]),...a.box.slice(2)],at:[a.at[0],2*a.at[1]-b.at[1]],x:0,y:2*a.y-b.y})}
   const links=[];for(const i of [7,5,3,1,6,4,2,0]){const n=sheet('links',LINKS[i].box,CELLS,1);n.show(i%2);n.link=i;n.style.transformOrigin="50% 50%";links.push(n)}
-  const slow=layer('',TRAIN_BOX),beat=sheet('balance',PLACE.balance.box,4,4),inside=layer('',PLACE.rotor.box),drive=waits(layer('drive',PLACE.drive.box));waits(layer('drive-over',PLACE.drive.box));
+  const slow=layer('',TRAIN_BOX),beat=sheet('balance',PLACE.balance.box,4,4),drive=waits(layer('drive',PLACE.drive.box));waits(layer('drive-over',PLACE.drive.box));
   // 밸런스 그림은 바퀴 모양으로 오려 쓴다. 네모난 채로 두면 뒤에서 도는 톱니가 그림 가장자리에서 잘려 보인다
   beat.style.clipPath='polygon(94.6% 49.8%,94.3% 55.4%,93.1% 60.9%,91.2% 66.2%,88.5% 71.2%,85.2% 75.8%,84.6% 76.5%,84.6% 92.7%,53.6% 92.7%,48.9% 92.5%,43.0% 92.2%,37.1% 91.1%,31.4% 89.3%,26.1% 86.8%,21.1% 83.7%,16.6% 80.0%,12.7% 75.8%,9.3% 71.2%,6.7% 66.2%,4.8% 60.9%,3.6% 55.4%,3.2% 49.8%,3.6% 44.3%,4.8% 38.8%,6.7% 33.5%,9.3% 28.5%,12.7% 23.8%,16.6% 19.6%,21.1% 16.0%,26.1% 12.9%,31.4% 10.4%,37.1% 8.6%,43.0% 7.5%,48.9% 7.1%,54.9% 7.5%,60.8% 8.6%,66.4% 10.4%,71.8% 12.9%,76.8% 16.0%,81.3% 19.6%,85.2% 23.8%,88.5% 28.5%,91.2% 33.5%,93.1% 38.8%,94.3% 44.3%)';
   const rotor=waits(layer('rotor',PLACE.rotor.box));waits(layer('dial',PLACE.dialBox));
@@ -285,9 +284,9 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
   function drop(n,angle,k){let left=angle-k*TURN;left-=TAU*Math.round(left/TAU);turn(n,-left,1+.16*(1-n.in*n.in));n.style.opacity=clamp(n.in*3)}
   function tell(){
     const d=new Date(),quiet=still.matches,t=d.getHours()*3600+d.getMinutes()*60+(quiet?d.getSeconds():Math.floor((d.getSeconds()+d.getMilliseconds()/1000)*7)/7);
-    // told: 12시에서 현재 시각까지 돌아간 정도. 분침은 갈 길 말고도 한두 바퀴를, 초침은 두 바퀴를 더 돈다
-    point(hour,'hour',t/43200%1*TAU*told);point(minute,'minute',(t/3600%1+(told<1?extra:0))*TAU*told);
-    const a=(t%60/60+(told<1?2:0))*TAU*told,k=Math.round(a/TURN)%12;second.show(k);drop(second,a,k);
+    // told: 12시에서 현재 시각까지 돌아간 정도. 바늘은 더 돌지 않고 제자리로 바로 간다
+    point(hour,'hour',t/43200%1*TAU*told);point(minute,'minute',t/3600%1*TAU*told);
+    const a=t%60/60*TAU*told,k=Math.round(a/TURN)%12;second.show(k);drop(second,a,k);
     // 유리는 다른 부품처럼 오른쪽 위 앞에서 점점 빨라지며 다가와 닫힌다
     const off=1-glass.in*glass.in;glass.style.opacity=clamp(glass.in*3);glass.style.transform=off?`translate(${(off*7).toFixed(2)}%,${(-off*6).toFixed(2)}%) scale(${(1+.12*off).toFixed(4)})`:'none';
   }
@@ -346,7 +345,7 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
     body.style.transform=`translate(${(p.x*unit).toFixed(2)}px,${(-p.y*unit).toFixed(2)}px) rotate(${(-p.tilt).toFixed(5)}rad)`;
   }
   function wake(){if(seen&&w&&!document.hidden&&!raf)raf=requestAnimationFrame(frame)}
-  function pause(){if(raf)cancelAnimationFrame(raf);clearTimeout(timer);raf=0;last=null;carry=0;if(film&&!over)film.pause();if(struck!==null)dropGears();stopTrain()}
+  function pause(){if(raf)cancelAnimationFrame(raf);clearTimeout(timer);raf=0;last=null;carry=0;if(film&&!over)film.pause();stopTrain()}
   function frame(now){
     raf=0;clearTimeout(timer);if(!seen||document.hidden)return;
     const dt=last===null?0:Math.min(.05,(now-last)/1000);last=now;
@@ -355,7 +354,7 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
     if(landed!==null){
       if(landed<0)landed=now;
       const t=(now-landed)/1000;if(played)hands.forEach((n,i)=>{n.in=clamp((t-HANDS[i])/PIN)});glass.in=clamp((t-GLASS)/(STRIKE-GLASS));
-      if(t>=STRIKE||still.matches){landed=null;for(const n of [...hands,glass])n.in=1;struck=now;if(still.matches)told=1;else if(played){extra=new Date().getMinutes()<30?2:1;runGears()}strike(played?HIT:SOFT_HIT);jump=played?HOP:SOFT_HOP;snapped=false;rope=null;sinceHit=0}
+      if(t>=STRIKE||still.matches){landed=null;for(const n of [...hands,glass])n.in=1;struck=now;if(still.matches)told=1;strike(played?HIT:SOFT_HIT);jump=played?HOP:SOFT_HOP;snapped=false;rope=null;sinceHit=0}
       hang();tell();wake();return;
     }
     if(!shown){wake();return}
@@ -366,7 +365,7 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
     // 사슬이 탁 펴지는 순간 고리에 물결이 인다
     if(!snapped&&sinceHit>=2*Math.sqrt(2*jump/FALL)){snapped=true;for(let k=1;k<=RIPPLES;k++)s.rv[k]+=(k%2?1:-1)*.8*jump;s.qv+=.12*jump}
     told=reduced||!played?1:turned(sinceHit);
-    if(!reduced&&told===1)runTrain();
+    if(!reduced)runTrain();
     if(!calm)hang();
     tell();
     if(reduced){last=null;timer=setTimeout(wake,1005-Date.now()%1000)}
@@ -375,7 +374,7 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
   }
   // 흔들림, 까딱임, 고리의 물결, 로터가 모두 멎었는지. 멎으면 시계 전체를 다시 그리지 않는다
   const settled=()=>!jump&&energy(s.th,s.om)<potential(8e-4)&&Math.abs(s.qv)<1e-4&&Math.abs(s.pv)<.002&&Math.abs(Math.sin(s.ph))<.002&&s.ry.every(v=>!v);
-  // 연출이 끝나면 안쪽 톱니가 V4와 같은 실제 빠르기로 돈다. 1분짜리 영상을 되풀이한다. 재생이 막히면 톱니만 서 있다
+  // 탕 하는 순간부터 안쪽 톱니가 V4와 같은 실제 빠르기로 돈다. 1분짜리 영상을 되풀이한다. 재생이 막히면 톱니만 서 있다
   let train=null;
   function loadTrain(){
     if(train||still.matches)return;
@@ -386,26 +385,13 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
   }
   function runTrain(){if(train&&train.paused&&!train.asked&&train.readyState>2){train.asked=true;const p=train.play();if(p)p.catch(()=>{})}}
   function stopTrain(){if(train){train.pause();train.asked=false}}
-  // 탕 하는 순간부터 3초 동안 안쪽 톱니가 모두 도는 영상을 시계 안에 끼워 함께 흔든다. 도는 비율은 보기 좋게 정한 연출용이다
-  // 아직 받지 못했거나 재생이 막히면 바늘만 돈다
-  // 바늘도 촬영/톱니.js의 톱니와 같은 빠르기로 돌고 함께 멈춘다. 0에서 1까지
+  // 탕 한 뒤 바늘이 3초에 걸쳐 현재 시각까지 간 정도. 0에서 1까지
   const pace=[0];for(let i=0;i<300;i++){const t=(i+.5)/100;pace.push(pace[i]+ease(t,0,.3)*(1-ease(t,1.7,3)))}
   function turned(t){const x=clamp(t*100,0,300),i=Math.min(299,Math.floor(x));return x>=300?1:mix(pace[i],pace[i+1],x-i)/pace[300]}
-  function loadGears(){
-    gears=document.createElement('video');Object.assign(gears,{muted:true,playsInline:true,preload:'auto',disablePictureInPicture:true,src:DIR+'gears.mp4'+V});
-    for(const [k,v] of [['muted',''],['playsinline',''],['aria-hidden','true']])gears.setAttribute(k,v);
-    gears.className='gears';Object.assign(gears.style,{position:'absolute',inset:0,width:'100%',height:'100%'});inside.append(gears);
-  }
-  function runGears(){
-    if(!gears||gears.readyState<3){dropGears();return}
-    const g=gears;g.addEventListener('playing',()=>g.classList.add('on'),{once:true});g.addEventListener('ended',dropGears,{once:true});
-    const p=g.play();if(p)p.catch(()=>{if(gears===g)dropGears()});
-  }
-  function dropGears(){if(!gears)return;const g=gears;gears=null;g.classList.remove('on');setTimeout(()=>{g.removeAttribute('src');g.remove()},160)}
   // 탕: 오른쪽 앞에서 온 유리에 밀려 왼쪽으로 흔들리다가 10초쯤 뒤에 멎는다
   function strike(force){if(still.matches)return;Object.assign(s,makeMotion(),{fade:1,starting:false});kick(s,force)}
   function finish(whole){
-    if(over)return;over=true;played=whole;if(!whole)dropGears();
+    if(over)return;over=true;played=whole;
     if(film){const f=film;f.pause();f.classList.add('gone');setTimeout(()=>f.remove(),160)}
     told=played?0:1;landed=-1;
     if(played){try{localStorage.setItem(SEEN,Date.now())}catch{}}
@@ -431,7 +417,7 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
     film.addEventListener('error',()=>{movedAt=-1e9;movedTo=film.currentTime;wake()});
   }else el.classList.add('done');
   el.append(body);if(film)el.append(film);
-  if(film){told=0;for(let k=0;k<12;k++)for(const n of ['hour','minute'])picture(n,k).catch(()=>{});loadGears()}
+  if(film){told=0;for(let k=0;k<12;k++)for(const n of ['hour','minute'])picture(n,k).catch(()=>{});loadTrain()}
   measure();tell();
   // 몸통만 있으면 시작한다. 끝내 받지 못한 작은 그림은 빠진 채로 둔다. 몸통도 받지 못하면 사진만 남는다
   Promise.allSettled(loads).then(all=>{if(all[0].status==='fulfilled')ready()});
