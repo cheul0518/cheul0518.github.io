@@ -286,24 +286,51 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
     const off=1-glass.in*glass.in;glass.style.opacity=clamp(glass.in*3);glass.style.transform=off?`translate(${(off*7).toFixed(2)}%,${(-off*6).toFixed(2)}%) scale(${(1+.12*off).toFixed(4)})`:'none';
   }
   // 탕 하면 시계가 잠깐 위로 튀어 사슬이 느슨해진다. 떨어지며 다시 팽팽해질 때 탁 걸려 한 번 더 작게 튄다
-  // 고리마다 접히는 방향과 정도(아래 고리부터). 시계에 가까운 쪽이 더 많이 접힌다
-  const BENDS=[.7,-1.15,1,-1.2,.85,-.95,.6,-.6,.25];let sinceHit=0;
+  let sinceHit=0;
   function hop(t){
     const a=2*Math.sqrt(2*jump/FALL),h2=jump*.13,b=2*Math.sqrt(2*h2/FALL);
     if(t<a)return FALL/2*t*(a-t);
     if(t<a+b)return FALL/2*(t-a)*(a+b-t);
     t-=a+b;return t<.5?-.05*Math.sqrt(jump)*Math.exp(-t*12)*Math.sin(t*42):0;
   }
+  // 고리마다 무게를 주고 서로 당기게 하는 계산. 위 끝은 매달린 자리, 아래 끝은 시계 고리에 붙어 있다
+  // 고리는 서로 조금 밀려 들어갈 수 있고(SLIDE), 이웃 고리끼리 너무 꺾이지 않는다(FOLD)
+  const ROPE_DT=1/300,SLIDE=.84,FOLD=1.45,NUDGE=[.5,-.2,.9,-1.3,.6,-1.6,2.1,-1.5,1.1];let rope=null;
+  function ropeEnd(p){return [p.x-BOW_JOIN*Math.sin(p.tilt),p.y+BOW_JOIN*Math.cos(p.tilt)]}
+  function makeRope(p){
+    const at=[[0,ANCHOR_Y]],end=ropeEnd(p),n=ANCHOR_LINK+1;
+    for(let k=0;k<n;k++){const u=(k?2:1)*HALF_LINK;at.push([at[k][0]+u*(end[0]-0)/Math.hypot(end[0],ANCHOR_Y-end[1]),at[k][1]+u*(end[1]-ANCHOR_Y)/Math.hypot(end[0],ANCHOR_Y-end[1])])}
+    // 고리가 번갈아 옆으로 살짝 어긋나 있어서 느슨해지면 제각각 다른 쪽으로 꺾인다
+    return {at,was:at.map(([x,y],k)=>[x-(k&&k<n?NUDGE[k-1]*jump:0)*ROPE_DT,y]),end,t:0};
+  }
+  function pull(a,b,least,most,fa,fb){
+    const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||1e-6,want=clampTo(d,least,most);if(want===d||!(fa+fb))return;
+    const k=(d-want)/d/(fa+fb);a[0]+=dx*k*fa;a[1]+=dy*k*fa;b[0]-=dx*k*fb;b[1]-=dy*k*fb;
+  }
+  const clampTo=(v,a,b)=>v<a?a:v>b?b:v;
+  function swingRope(end,t){
+    const r=rope,n=r.at.length-1,steps=Math.min(30,Math.floor((t-r.t)/ROPE_DT)),from=r.end.slice(),keep=Math.exp(-3*ROPE_DT);
+    for(let q=1;q<=steps;q++){
+      for(let k=1;k<n;k++){const a=r.at[k],b=r.was[k],vx=(a[0]-b[0])*keep,vy=(a[1]-b[1])*keep;b[0]=a[0];b[1]=a[1];a[0]+=vx;a[1]+=vy-FALL*ROPE_DT*ROPE_DT}
+      r.at[n][0]=mix(from[0],end[0],q/steps);r.at[n][1]=mix(from[1],end[1],q/steps);
+      for(let c=0;c<14;c++){
+        for(let k=n-1;k>=0;k--){const u=(k?2:1)*HALF_LINK;pull(r.at[k],r.at[k+1],u*SLIDE,u,k?1:0,k+1<n?1:0)}
+        for(let k=1;k<n;k++)pull(r.at[k-1],r.at[k+1],((k>1?2:1)+2)*HALF_LINK*FOLD/2,1e9,k>1?1:0,k+1<n?1:0);
+      }
+    }
+    if(steps){r.end=end;r.t=steps<30?r.t+steps*ROPE_DT:t}
+  }
+  // 튀는 동안은 위 계산을 그대로 쓰고, 사슬이 다시 팽팽해지면 흔들림 계산으로 천천히 넘어간다
+  const LOOSE=()=>2*Math.sqrt(2*jump/FALL)*(1+Math.sqrt(.13));
   function fold(p,t){
-    const h=hop(t),a=2*Math.sqrt(2*jump/FALL);if(!h)return;
+    const from=LOOSE()+.25,left=1-ease(t,from,from+.5);if(left<=0){rope=null;jump=0;return}
+    const a=2*Math.sqrt(2*jump/FALL);if(!rope)rope=makeRope(p);
     if(t<a)p.tilt+=.07*jump*Math.sin(Math.PI*t/a)**2*Math.sign(HIT);
-    p.y+=h;
-    const L=p.links,end=[p.x-BOW_JOIN*Math.sin(p.tilt),p.y+BOW_JOIN*Math.cos(p.tilt)],far=Math.hypot(end[0],ANCHOR_Y-end[1]);
-    // 고리 길이는 그대로 두고, 사슬 끝이 시계 고리에 닿을 만큼만 접는다
-    const lay=k=>{let x=0,y=0;const at=[];for(let i=ANCHOR_LINK;i>=0;i--){const q=L[i].tilt+k*BENDS[i],dx=HALF_LINK*Math.sin(q),dy=-HALF_LINK*Math.cos(q);if(i<ANCHOR_LINK){x+=dx;y+=dy}at[i]=[x,y,q];x+=dx;y+=dy}return {at,x,y,d:Math.hypot(x,y)}};
-    let lo=0,hi=1.3;for(let i=0;i<18;i++){const k=(lo+hi)/2;if(lay(k).d>far)lo=k;else hi=k}
-    const c=lay(lo),turn=Math.atan2(end[0],ANCHOR_Y-end[1])-Math.atan2(c.x,-c.y),ct=Math.cos(turn),st=Math.sin(turn),grow=far/c.d;
-    for(let i=0;i<=ANCHOR_LINK;i++){const [x,y,q]=c.at[i];L[i]={x:(ct*x-st*y)*grow,y:ANCHOR_Y+(st*x+ct*y)*grow,tilt:q+turn}}
+    p.y+=hop(t);swingRope(ropeEnd(p),t);
+    for(let i=0;i<=ANCHOR_LINK;i++){
+      const k=ANCHOR_LINK-i,[ax,ay]=rope.at[k],[bx,by]=rope.at[k+1],l=p.links[i],q=Math.atan2(bx-ax,ay-by);
+      p.links[i]={x:mix(l.x,k?(ax+bx)/2:ax,left),y:mix(l.y,k?(ay+by)/2:ay,left),tilt:mix(l.tilt,q,left)};
+    }
   }
   function hang(){
     const reduced=still.matches,f=reduced?0:ease(s.fade,0,1),p=chainPose(f*s.th,f*s.q,s.ry,f);if(!reduced&&jump)fold(p,sinceHit);
@@ -322,7 +349,7 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
     if(landed!==null){
       if(landed<0)landed=now;
       const t=(now-landed)/1000;if(played)hands.forEach((n,i)=>{n.in=clamp((t-HANDS[i])/PIN)});glass.in=clamp((t-GLASS)/(STRIKE-GLASS));
-      if(t>=STRIKE||still.matches){landed=null;for(const n of [...hands,glass])n.in=1;struck=now;if(still.matches)told=1;else if(played){extra=new Date().getMinutes()<30?2:1;runGears()}strike(played?HIT:SOFT_HIT);jump=played?HOP:SOFT_HOP;snapped=false}
+      if(t>=STRIKE||still.matches){landed=null;for(const n of [...hands,glass])n.in=1;struck=now;if(still.matches)told=1;else if(played){extra=new Date().getMinutes()<30?2:1;runGears()}strike(played?HIT:SOFT_HIT);jump=played?HOP:SOFT_HOP;snapped=false;rope=null;sinceHit=0}
       hang();tell();wake();return;
     }
     if(!shown){wake();return}
@@ -330,7 +357,7 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
     if(!reduced){carry+=dt;while(carry>=PHYS_DT){stepMotion(s,true);carry-=PHYS_DT}beat.show(Math.floor((now-struck)/1000*3.5%1*16))}
     sinceHit=(now-struck)/1000;
     // 사슬이 탁 펴지는 순간 고리에 물결이 인다
-    if(!snapped&&sinceHit>=2*Math.sqrt(2*jump/FALL)){snapped=true;for(let k=1;k<=RIPPLES;k++)s.rv[k]+=(k%2?1:-1)*1.6*jump;s.qv+=.12*jump}
+    if(!snapped&&sinceHit>=2*Math.sqrt(2*jump/FALL)){snapped=true;for(let k=1;k<=RIPPLES;k++)s.rv[k]+=(k%2?1:-1)*.8*jump;s.qv+=.12*jump}
     told=reduced||!played?1:turned(sinceHit);
     hang();
     tell();
