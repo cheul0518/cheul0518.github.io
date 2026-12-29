@@ -105,7 +105,7 @@ body{background:#121416}
 <p>3D 설계와 레이저 가공, 전자회로, 코딩, AI를 함께 다룹니다.</p>
 </div>
 <figure>
-<div id="watch" role="img" aria-label="현재 시각을 가리키는 오토매틱 회중시계입니다."><img src="clock/first.webp?v=5" alt="" draggable="false"></div>
+<div id="watch" role="img" aria-label="현재 시각을 가리키는 오토매틱 회중시계입니다."><img src="clock/first.webp?v=6" alt="" draggable="false"></div>
 <figcaption>3D로 설계한 회중시계가 지금 시각을 가리킵니다.</figcaption>
 </figure>
 <p class="credit">시계의 기어 설계 출처: <a href="https://openmovement.org/project/om10/">openmovement OM10</a>(© Association openmovement)을 고쳐 만들었으며, 이 3D 설계와 여기서 만든 그림, 영상은 <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.ko">CC BY-SA 3.0</a> 조건을 따릅니다.</p>
@@ -231,7 +231,7 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
 // 3D를 실시간으로 그리지 않는다. V4에서 찍어 둔 층(몸통, 밸런스, 로터, 바늘, 유리, 사슬)을 겹쳐 놓고 돌리고 기울이기만 한다
 // V: 그림이나 영상을 새로 찍어 올릴 때 숫자를 올린다. 전에 받아 둔 옛 그림과 섞이지 않는다
 (()=>{
-  const el=document.getElementById('watch'),DIR='clock/',V='?v=5',TURN=Math.PI/6;
+  const el=document.getElementById('watch'),DIR='clock/',V='?v=6',TURN=Math.PI/6;
   const SEEN='watch-assembled',AGAIN=30*864e5,DOWN=.15,HANDS=[.05,.2,.35],PIN=.17,GLASS=.5,STRIKE=.85,HOP=.8,SOFT_HOP=.3,FALL=30,HIT=-.42,SOFT_HIT=-.24;
   let seenAt=0;try{seenAt=+localStorage.getItem(SEEN)||0}catch{}
   let film=null,shown=false,over=false,landed=null,played=false,struck=null,told=1,extra=0,gears=null,jump=0,snapped=true;
