@@ -71,7 +71,7 @@ body{background:#121416}
 .hero .top{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);min-height:calc(100svh - 130px)}
 .hero .lead,.hero .lead+p{color:#d5dade}
 .hero figure{position:relative}
-#watch{position:relative;aspect-ratio:5/6;width:min(100%,calc((100svh - 190px)*5/6));margin:auto;background:radial-gradient(closest-side,#4a5158,transparent);user-select:none;-webkit-user-select:none}
+#watch{position:relative;aspect-ratio:5/6;width:min(100%,calc((100svh - 190px)*5/6));margin:auto;background:radial-gradient(50% 42% at 50% 58%,#4a5158,transparent);user-select:none;-webkit-user-select:none}
 #watch>img,.body,.layer,.layer img,.film{position:absolute;display:block;max-width:none}
 #watch>img,.body,.film{inset:0;width:100%;height:100%}
 .layer{transform-origin:0 0}
@@ -84,7 +84,7 @@ body{background:#121416}
 .film{visibility:hidden;transition:opacity .12s}
 .film.on{visibility:visible}
 .film.gone{opacity:0}
-.hero{overflow:hidden} #watch::after{content:'';position:absolute;inset:-2px 0 86%;background:linear-gradient(#121416,transparent);pointer-events:none}
+.hero{overflow:hidden} #watch::after{content:'';position:absolute;inset:-80px 0 92%;background:linear-gradient(#121416 80px,transparent);pointer-events:none}
 .hero figcaption{font-size:13px;line-height:1.6;color:#a9b0b6;margin-top:4px}
 .hero .credit{grid-column:1/-1;font-size:13px;line-height:1.6;color:#a9b0b6}
 .hero .credit a{color:inherit}
@@ -226,17 +226,22 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
 // 3D를 실시간으로 그리지 않는다. V4에서 찍어 둔 층(몸통, 밸런스, 로터, 바늘, 유리, 사슬)을 겹쳐 놓고 돌리고 기울이기만 한다
 (()=>{
   const el=document.getElementById('watch'),DIR='clock/',TURN=Math.PI/6;
-  const SEEN='watch-assembled',AGAIN=30*864e5,HANDS=[.05,.2,.35],GLASS=.5,STRIKE=.85;
+  const SEEN='watch-assembled',AGAIN=30*864e5,DOWN=.15,HANDS=[.05,.2,.35],GLASS=.5,STRIKE=.85;
   let seenAt=0;try{seenAt=+localStorage.getItem(SEEN)||0}catch{}
   let film=null,shown=false,over=false,landed=null;
   const body=document.createElement('div');body.className='body';
   const layer=(name,box,inside=body)=>{const n=document.createElement('div');n.className='layer';n.box=box;inside.append(n);if(name){const i=new Image();i.src=DIR+name+'.webp';i.alt='';i.draggable=false;n.append(i);n.img=i}return n};
-  const loads=[],waits=n=>{loads.push(n.img.decode());return n};
+  // 그림 하나를 받다가 끊기면 두 번까지 다시 받는다
+  const fetched=(i,left=2)=>i.decode().catch(e=>{if(!left)throw e;return new Promise(f=>setTimeout(f,600)).then(()=>{i.src=i.src.split('?')[0]+'?'+left;return fetched(i,left-1)})});
+  const loads=[],waits=n=>{loads.push(fetched(n.img));return n};
   // 여러 장이 한 그림에 담긴 것: 칸 하나만 보이게 자르고 안의 그림을 옮긴다
   const sheet=(name,box,cols,rows)=>{const n=waits(layer(name,box));n.classList.add('sheet');n.img.style.width=cols*100+'%';n.img.style.height=rows*100+'%';let now=-1;
     n.show=i=>{if(i===now)return;now=i;n.img.style.transform=`translate(${-(i%cols)*100/cols}%,${-Math.floor(i/cols)*100/rows}%)`};n.show(0);return n};
   const full=waits(layer('body',[0,0,1,1.2]));
-  const links=[];for(const i of [3,1,4,2,0]){const n=sheet('links',PLACE.links[i].box,PLACE.links.length,1);n.show(i);n.link=i;n.style.transformOrigin="50% 50%";links.push(n)}
+  // 찍어 둔 고리 가운데 온전한 것은 아래 세 개다. 그 위는 같은 방향의 고리를 되풀이해 쓴다
+  const LINKS=PLACE.links.slice(0,3),CELLS=PLACE.links.length;
+  for(let i=3;i<=ANCHOR_LINK;i++){const a=LINKS[i-1],b=LINKS[i-2];LINKS.push({box:[a.box[0],b.box[1]+2*(a.at[1]-b.at[1]),...a.box.slice(2)],at:[a.at[0],2*a.at[1]-b.at[1]],x:0,y:2*a.y-b.y})}
+  const links=[];for(const i of [7,5,3,1,8,6,4,2,0]){const n=sheet('links',LINKS[i].box,CELLS,1);n.show(i<3?i:i%2?1:2);n.link=i;n.style.transformOrigin="50% 50%";links.push(n)}
   const beat=sheet('balance',PLACE.balance.box,4,4),drive=waits(layer('drive',PLACE.drive.box));waits(layer('drive-over',PLACE.drive.box));
   const rotor=waits(layer('rotor',PLACE.rotor.box));waits(layer('dial',PLACE.dialBox));
   const second=sheet('second',PLACE.second.box,4,3),hour=layer('',PLACE.hour.box),minute=layer('',PLACE.minute.box),glass=waits(layer('glass',PLACE.glass.box));
@@ -254,16 +259,16 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
   const planes=[[drive,PLACE.drive],[rotor,PLACE.rotor],[second,PLACE.second],[hour,PLACE.hour],[minute,PLACE.minute]];
   function measure(){
     w=el.clientWidth;h=el.clientHeight;if(!w||!h){w=0;return}
-    for(const n of body.children){const [x,y,a,b]=n.box;Object.assign(n.style,{left:x*w+'px',top:y*w+'px',width:a*w+'px',height:b*w+'px'})}
+    for(const n of body.children){const [x,y,a,b]=n.box;Object.assign(n.style,{left:x*w+'px',top:(y+DOWN)*w+'px',width:a*w+'px',height:b*w+'px'})}
     for(const [n,{h:m,box}] of planes){n.to=times([[w,0,-box[0]*w],[0,w,-box[1]*w],[0,0,1]],m);n.from=inverse(n.to)}
     unit=h/(2*away*Math.tan(half));
-    top=h*(.5+.5*mid[1]*Math.cos(CAMERA_PITCH)*aspect*Math.cos(half)/R);
+    top=h*(.5+.5*mid[1]*Math.cos(CAMERA_PITCH)*aspect*Math.cos(half)/R)+DOWN*w;
     body.style.transformOrigin=`${(50-100*mid[0]/(2*R)).toFixed(2)}% ${top.toFixed(2)}px`;
   }
   // 바늘은 30도마다 찍은 그림 가운데 가까운 것을 쓰고, 남은 각도만큼 돌린다. 빛이 비치는 방향이 맞게 남는다
   function point(n,name,angle){
     const k=(Math.round(angle/TURN)%12+12)%12;
-    if(n.k!==k&&n.want!==k){n.want=k;const i=new Image();i.alt='';i.draggable=false;i.src=DIR+name+k+'.webp';const done=i.decode().then(()=>{if(n.want!==k)return;n.replaceChildren(i);n.k=k});if(n.k===undefined)loads.push(done)}
+    if(n.k!==k&&n.want!==k){n.want=k;const i=new Image();i.alt='';i.draggable=false;i.src=DIR+name+k+'.webp';const done=fetched(i).then(()=>{if(n.want!==k)return;n.replaceChildren(i);n.k=k});if(n.k===undefined)loads.push(done)}
     drop(n,angle,n.k===undefined?k:n.k);
   }
   function drop(n,angle,k){let left=angle-k*TURN;left-=TAU*Math.round(left/TAU);turn(n,-left,1+.35*(1-n.in)**2);n.style.opacity=n.in}
@@ -277,7 +282,7 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
     const reduced=still.matches,f=reduced?0:ease(s.fade,0,1),p=chainPose(f*s.th,f*s.q,s.ry,f);
     turn(rotor,reduced?0:s.ph);turn(drive,reduced?0:s.ph*132/40);
     const ct=Math.cos(p.tilt),st=Math.sin(p.tilt);
-    for(const n of links){const l=p.links[n.link],o=PLACE.links[n.link],dx=l.x-p.x,dy=l.y-p.y;n.style.transform=`translate(${((ct*dx+st*dy-o.x)*unit).toFixed(2)}px,${(-(ct*dy-st*dx-o.y)*unit).toFixed(2)}px) rotate(${(p.tilt-l.tilt).toFixed(5)}rad)`}
+    for(const n of links){const l=p.links[n.link],o=LINKS[n.link],dx=l.x-p.x,dy=l.y-p.y;n.style.transform=`translate(${((ct*dx+st*dy-o.x)*unit).toFixed(2)}px,${(-(ct*dy-st*dx-o.y)*unit).toFixed(2)}px) rotate(${(p.tilt-l.tilt).toFixed(5)}rad)`}
     // 멀어질 때도 사슬 끝이 위에 붙어 있게 위쪽을 붙잡고 줄인다
     body.style.transform=`translate(0,${(-top*(1-1/zoom)).toFixed(2)}px) scale(${(1/zoom).toFixed(4)}) translate(${(p.x*unit).toFixed(2)}px,${(-p.y*unit).toFixed(2)}px) rotate(${(-p.tilt).toFixed(5)}rad)`;
     return f*amplitude(s.th,s.om);
@@ -330,7 +335,8 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
   }else el.classList.add('done');
   el.append(body);if(film)el.append(film);
   measure();tell();
-  Promise.all(loads).then(ready,()=>{/* 그림을 받지 못하면 사진만 남는다 */});
+  // 몸통만 있으면 시작한다. 끝내 받지 못한 작은 그림은 빠진 채로 둔다. 몸통도 받지 못하면 사진만 남는다
+  Promise.allSettled(loads).then(all=>{if(all[0].status==='fulfilled')ready()});
   function play(){if(film&&!over){const p=film.play();if(p)p.catch(e=>{if(e.name==='NotAllowedError'&&!over){movedTo=film.currentTime;movedAt=-1e9;wake()}})}}
   new ResizeObserver(()=>{measure();if(w&&shown){hang();tell()}wake()}).observe(el);
   new IntersectionObserver(e=>{const v=e[e.length-1].isIntersecting;if(v===seen)return;seen=v;pause();if(v){play();wake()}}).observe(el);
