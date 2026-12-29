@@ -105,7 +105,7 @@ body{background:#121416}
 <p>3D 설계와 레이저 가공, 전자회로, 코딩, AI를 함께 다룹니다.</p>
 </div>
 <figure>
-<div id="watch" role="img" aria-label="현재 시각을 가리키는 오토매틱 회중시계입니다."><img src="clock/first.webp" alt="" draggable="false"></div>
+<div id="watch" role="img" aria-label="현재 시각을 가리키는 오토매틱 회중시계입니다."><img src="clock/first.webp?v=5" alt="" draggable="false"></div>
 <figcaption>3D로 설계한 회중시계가 지금 시각을 가리킵니다.</figcaption>
 </figure>
 <p class="credit">시계의 기어 설계 출처: <a href="https://openmovement.org/project/om10/">openmovement OM10</a>(© Association openmovement)을 고쳐 만들었으며, 이 3D 설계와 여기서 만든 그림, 영상은 <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.ko">CC BY-SA 3.0</a> 조건을 따릅니다.</p>
@@ -125,7 +125,7 @@ const PHYS_DT=1/240, W2=2.3**2, REST_AMP=.1, MAX_AMP=.36, ROTOR_K=13, ROTOR_C=1.
 const CHAIN_SWAY=.86, CHAIN_BEND=-1.525, BEND_W2=W2*4.23**2, BEND_C=2.1, BEND_STICK=.12, BEND_PULL=-.099, BEND_MAX=.057;
 // 고리는 제 무게 때문에 조금 늦게 따라온다. 걸린 고리(8번)부터 시계까지, 고리가 맞닿는 여덟 곳(RIPPLES)이 곧은 줄에서 옆으로 벗어난 만큼을 따로 센다.
 // 팽팽할수록(RIPPLE_PULL) 빨리 제자리로 온다. 실제보다 느슨하게 잡아 물결이 눈에 보이게 했다. RIPPLE_RUB: 이웃 고리와 비비는 마찰, RIPPLE_AIR: 공기 저항
-const RIPPLES=8, RIPPLE_PULL=4100, RIPPLE_RUB=22, RIPPLE_AIR=1.2, RIPPLE_MAX=.11, HALF_LINK=.28;
+const RIPPLES=7, RIPPLE_PULL=4100, RIPPLE_RUB=22, RIPPLE_AIR=1.2, RIPPLE_MAX=.11, HALF_LINK=.336;
 // k번째 맞닿은 곳에서 걸린 고리의 가운데까지 거리. 0번은 시계의 큰 고리와 닿는 곳이라 움직임이 th와 q로 이미 정해져 있다
 const rippleReach=k=>HALF_LINK*(2*(RIPPLES-k)+1);
 // 줄 전체가 기우는 빠르기가 turn만큼 바뀌면 고리들은 제자리에 남으려 한다
@@ -191,7 +191,7 @@ function stepMotion(s,live){
   if(!s.starting&&energy(s.th,s.om)<potential(2e-4))s.th=s.om=0;
   if(s.fade===0){s.th=s.om=s.q=s.qv=s.pv=0;s.starting=true;s.ry.fill(0);s.rv.fill(0)}
 }
-const ANCHOR_LINK=8, LINK_COUNT=13, ANCHOR_Y=11, BOW_JOIN=6.24;
+const ANCHOR_LINK=7, LINK_COUNT=12, ANCHOR_Y=11.28, BOW_JOIN=6.24;
 function chainPose(th,q,ripple=null,f=1){
   const lean=CHAIN_SWAY*th+CHAIN_BEND*q,tilt=th+q,links=Array(LINK_COUNT);
   // 걸린 고리(ANCHOR_LINK)에서 아래로, 고리마다 제 기울기를 갖고 앞 고리의 끝에 걸린다. 길이는 늘거나 줄지 않는다
@@ -225,17 +225,18 @@ function caseDistance(x,y,midX,midY,midZ,yaw,pitch,slope){
   return dist;
 }
 const zoomFor=amp=>1+.18*clamp((amp-REST_AMP)/(MAX_AMP-REST_AMP));
-const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],[0.19699,-0.12963,30.50152]],"box":[0.26429,0.41714,0.48857,0.49357]},"drive":{"h":[[2.457,-0.06482,11.4706],[0.05622,-2.46394,18.55218],[0.19699,-0.12963,30.37548]],"box":[0.29857,0.53143,0.15714,0.15786]},"glass":{"h":[[2.457,-0.06482,15.66475],[0.05622,-2.46394,20.28719],[0.19699,-0.12963,30.25857]],"box":[0.20214,0.35429,0.61571,0.62214]},"links":[{"box":[0.46,0.08786,0.08,0.12],"at":[0.50016,0.14857],"x":0,"y":6.52},{"box":[0.46,0.04286,0.08,0.12],"at":[0.50016,0.10356],"x":0,"y":7.08},{"box":[0.46,-0.00214,0.08,0.12],"at":[0.50016,0.05834],"x":0,"y":7.64},{"box":[0.46,-0.04714,0.08,0.12],"at":[0.50016,0.01291],"x":0,"y":8.2},{"box":[0.46,-0.09286,0.08,0.12],"at":[0.50016,-0.03275],"x":0,"y":8.76}],"dialBox":[0.24857,0.40214,0.51857,0.52357],"second":{"h":[[2.457,-0.06482,15.78791],[0.05622,-2.46394,24.96442],[0.19699,-0.12963,30.74395]],"box":[0.46571,0.76429,0.09571,0.09571]},"hour":{"h":[[2.457,-0.06482,15.66537],[0.05622,-2.46394,20.30938],[0.19699,-0.12963,30.33631]],"box":[0.27071,0.42286,0.48214,0.48714]},"minute":{"h":[[2.457,-0.06482,15.66459],[0.05622,-2.46394,20.28165],[0.19699,-0.12963,30.23913]],"box":[0.23071,0.38286,0.56143,0.56714]},"balance":{"box":[0.27,0.62,0.2,0.22],"frames":16}};
+const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],[0.19699,-0.12963,30.50152]],"box":[0.26429,0.41714,0.48857,0.49357]},"drive":{"h":[[2.457,-0.06482,11.4706],[0.05622,-2.46394,18.55218],[0.19699,-0.12963,30.37548]],"box":[0.29857,0.53143,0.15714,0.15786]},"glass":{"h":[[2.457,-0.06482,15.66475],[0.05622,-2.46394,20.28719],[0.19699,-0.12963,30.25857]],"box":[0.20214,0.35429,0.61571,0.62214]},"links":[{"box":[0.46,0.08357,0.08,0.12],"at":[0.50016,0.14408],"x":0,"y":6.576},{"box":[0.46,0.03,0.08,0.12],"at":[0.50016,0.09002],"x":0,"y":7.248},{"box":[0.46,-0.025,0.08,0.12],"at":[0.50016,0.03565],"x":0,"y":7.92},{"box":[0.46,-0.07929,0.08,0.12],"at":[0.50016,-0.01903],"x":0,"y":8.592}],"dialBox":[0.24857,0.40214,0.51857,0.52357],"second":{"h":[[2.457,-0.06482,15.78791],[0.05622,-2.46394,24.96442],[0.19699,-0.12963,30.74395]],"box":[0.46571,0.76429,0.09571,0.09571]},"hour":{"h":[[2.457,-0.06482,15.66537],[0.05622,-2.46394,20.30938],[0.19699,-0.12963,30.33631]],"box":[0.27071,0.42286,0.48214,0.48714]},"minute":{"h":[[2.457,-0.06482,15.66459],[0.05622,-2.46394,20.28165],[0.19699,-0.12963,30.23913]],"box":[0.23071,0.38286,0.56143,0.56714]},"balance":{"box":[0.27,0.62,0.2,0.22],"frames":16}};
 // 메인 화면 시계: 조립 영상 → 바늘 끼우기 → 유리가 닫히며 탕 → 안쪽 톱니와 바늘이 함께 돌아 현재 시각 → 10초쯤 흔들리다 가만히 선다
 // 가만히 선 뒤에는 바늘, 밸런스, 안쪽 톱니(1분짜리 영상)만 움직인다
 // 3D를 실시간으로 그리지 않는다. V4에서 찍어 둔 층(몸통, 밸런스, 로터, 바늘, 유리, 사슬)을 겹쳐 놓고 돌리고 기울이기만 한다
+// V: 그림이나 영상을 새로 찍어 올릴 때 숫자를 올린다. 전에 받아 둔 옛 그림과 섞이지 않는다
 (()=>{
-  const el=document.getElementById('watch'),DIR='clock/',TURN=Math.PI/6;
+  const el=document.getElementById('watch'),DIR='clock/',V='?v=5',TURN=Math.PI/6;
   const SEEN='watch-assembled',AGAIN=30*864e5,DOWN=.15,HANDS=[.05,.2,.35],PIN=.17,GLASS=.5,STRIKE=.85,HOP=.8,SOFT_HOP=.3,FALL=30,HIT=-.42,SOFT_HIT=-.24;
   let seenAt=0;try{seenAt=+localStorage.getItem(SEEN)||0}catch{}
   let film=null,shown=false,over=false,landed=null,played=false,struck=null,told=1,extra=0,gears=null,jump=0,snapped=true;
   const body=document.createElement('div');body.className='body';
-  const layer=(name,box,inside=body)=>{const n=document.createElement('div');n.className='layer';n.box=box;inside.append(n);if(name){const i=new Image();i.src=DIR+name+'.webp';i.alt='';i.draggable=false;n.append(i);n.img=i}return n};
+  const layer=(name,box,inside=body)=>{const n=document.createElement('div');n.className='layer';n.box=box;inside.append(n);if(name){const i=new Image();i.src=DIR+name+'.webp'+V;i.alt='';i.draggable=false;n.append(i);n.img=i}return n};
   // 그림 하나를 받다가 끊기면 두 번까지 다시 받는다
   const fetched=(i,left=2)=>i.decode().catch(e=>{if(!left)throw e;return new Promise(f=>setTimeout(f,600)).then(()=>{i.src=i.src.split('?')[0]+'?'+left;return fetched(i,left-1)})});
   const loads=[],waits=n=>{loads.push(fetched(n.img));return n};
@@ -243,11 +244,13 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
   const sheet=(name,box,cols,rows)=>{const n=waits(layer(name,box));n.classList.add('sheet');n.img.style.width=cols*100+'%';n.img.style.height=rows*100+'%';let now=-1;
     n.show=i=>{if(i===now)return;now=i;n.img.style.transform=`translate(${-(i%cols)*100/cols}%,${-Math.floor(i/cols)*100/rows}%)`};n.show(0);return n};
   const full=waits(layer('body',[0,0,1,1.2]));
-  // 찍어 둔 고리 가운데 온전한 것은 아래 세 개다. 그 위는 같은 방향의 고리를 되풀이해 쓴다
-  const LINKS=PLACE.links.slice(0,3),CELLS=PLACE.links.length;
-  for(let i=3;i<=ANCHOR_LINK;i++){const a=LINKS[i-1],b=LINKS[i-2];LINKS.push({box:[a.box[0],b.box[1]+2*(a.at[1]-b.at[1]),...a.box.slice(2)],at:[a.at[0],2*a.at[1]-b.at[1]],x:0,y:2*a.y-b.y})}
-  const links=[];for(const i of [7,5,3,1,8,6,4,2,0]){const n=sheet('links',LINKS[i].box,CELLS,1);n.show(i<3?i:i%2?1:2);n.link=i;n.style.transformOrigin="50% 50%";links.push(n)}
+  // 찍어 둔 고리 가운데 온전한 것은 아래 두 개다. 그 위는 같은 방향의 고리를 되풀이해 쓴다
+  const LINKS=PLACE.links.slice(0,2),CELLS=PLACE.links.length;
+  for(let i=2;i<=ANCHOR_LINK;i++){const a=LINKS[i-1],b=LINKS[i-2];LINKS.push({box:[a.box[0],b.box[1]+2*(a.at[1]-b.at[1]),...a.box.slice(2)],at:[a.at[0],2*a.at[1]-b.at[1]],x:0,y:2*a.y-b.y})}
+  const links=[];for(const i of [7,5,3,1,6,4,2,0]){const n=sheet('links',LINKS[i].box,CELLS,1);n.show(i%2);n.link=i;n.style.transformOrigin="50% 50%";links.push(n)}
   const slow=layer('',TRAIN_BOX),beat=sheet('balance',PLACE.balance.box,4,4),inside=layer('',PLACE.rotor.box),drive=waits(layer('drive',PLACE.drive.box));waits(layer('drive-over',PLACE.drive.box));
+  // 밸런스 그림은 바퀴 모양으로 오려 쓴다. 네모난 채로 두면 뒤에서 도는 톱니가 그림 가장자리에서 잘려 보인다
+  beat.style.clipPath='polygon(94.6% 49.8%,94.3% 55.4%,93.1% 60.9%,91.2% 66.2%,88.5% 71.2%,85.2% 75.8%,84.6% 76.5%,84.6% 92.7%,53.6% 92.7%,48.9% 92.5%,43.0% 92.2%,37.1% 91.1%,31.4% 89.3%,26.1% 86.8%,21.1% 83.7%,16.6% 80.0%,12.7% 75.8%,9.3% 71.2%,6.7% 66.2%,4.8% 60.9%,3.6% 55.4%,3.2% 49.8%,3.6% 44.3%,4.8% 38.8%,6.7% 33.5%,9.3% 28.5%,12.7% 23.8%,16.6% 19.6%,21.1% 16.0%,26.1% 12.9%,31.4% 10.4%,37.1% 8.6%,43.0% 7.5%,48.9% 7.1%,54.9% 7.5%,60.8% 8.6%,66.4% 10.4%,71.8% 12.9%,76.8% 16.0%,81.3% 19.6%,85.2% 23.8%,88.5% 28.5%,91.2% 33.5%,93.1% 38.8%,94.3% 44.3%)';
   const rotor=waits(layer('rotor',PLACE.rotor.box));waits(layer('dial',PLACE.dialBox));
   const second=sheet('second',PLACE.second.box,4,3),hour=layer('',PLACE.hour.box),minute=layer('',PLACE.minute.box),glass=waits(layer('glass',PLACE.glass.box));
   const hands=[hour,minute,second];for(const n of hands)n.in=0;glass.in=0;
@@ -272,7 +275,7 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
   }
   // 한 번 받은 바늘 그림은 다시 쓴다. 바늘이 돌아 시각을 맞출 때 지나갈 그림은 미리 받아 둔다
   const pictures=new Map();
-  function picture(name,k){const key=name+k;if(!pictures.has(key)){const i=new Image();i.alt='';i.draggable=false;i.src=DIR+key+'.webp';pictures.set(key,fetched(i).then(()=>i))}return pictures.get(key)}
+  function picture(name,k){const key=name+k;if(!pictures.has(key)){const i=new Image();i.alt='';i.draggable=false;i.src=DIR+key+'.webp'+V;pictures.set(key,fetched(i).then(()=>i))}return pictures.get(key)}
   // 바늘은 30도마다 찍은 그림 가운데 가까운 것을 쓰고, 남은 각도만큼 돌린다. 빛이 비치는 방향이 맞게 남는다
   function point(n,name,angle){
     const k=(Math.round(angle/TURN)%12+12)%12;
@@ -298,7 +301,7 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
   }
   // 고리마다 무게를 주고 서로 당기게 하는 계산. 위 끝은 매달린 자리, 아래 끝은 시계 고리에 붙어 있다
   // 고리는 서로 조금 밀려 들어갈 수 있고(SLIDE), 이웃 고리끼리 너무 꺾이지 않는다(FOLD)
-  const ROPE_DT=1/300,SLIDE=.84,FOLD=1.45,NUDGE=[.5,-.2,.9,-1.3,.6,-1.6,2.1,-1.5,1.1];let rope=null;
+  const ROPE_DT=1/300,SLIDE=.84,FOLD=1.45,NUDGE=[-.2,.9,-1.3,.6,-1.6,2.1,-1.5,1.1];let rope=null;
   function ropeEnd(p){return [p.x-BOW_JOIN*Math.sin(p.tilt),p.y+BOW_JOIN*Math.cos(p.tilt)]}
   function makeRope(p){
     const at=[[0,ANCHOR_Y]],end=ropeEnd(p),n=ANCHOR_LINK+1;
@@ -376,7 +379,7 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
   let train=null;
   function loadTrain(){
     if(train||still.matches)return;
-    train=document.createElement('video');Object.assign(train,{muted:true,playsInline:true,loop:true,preload:'auto',disablePictureInPicture:true,src:DIR+'train.mp4'});
+    train=document.createElement('video');Object.assign(train,{muted:true,playsInline:true,loop:true,preload:'auto',disablePictureInPicture:true,src:DIR+'train.mp4'+V});
     for(const [k,v] of [['muted',''],['playsinline',''],['aria-hidden','true']])train.setAttribute(k,v);
     train.className='train';Object.assign(train.style,{position:'absolute',inset:0,width:'100%',height:'100%'});
     train.addEventListener('playing',()=>train.classList.add('on'),{once:true});slow.append(train);
@@ -389,7 +392,7 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
   const pace=[0];for(let i=0;i<300;i++){const t=(i+.5)/100;pace.push(pace[i]+ease(t,0,.3)*(1-ease(t,1.7,3)))}
   function turned(t){const x=clamp(t*100,0,300),i=Math.min(299,Math.floor(x));return x>=300?1:mix(pace[i],pace[i+1],x-i)/pace[300]}
   function loadGears(){
-    gears=document.createElement('video');Object.assign(gears,{muted:true,playsInline:true,preload:'auto',disablePictureInPicture:true,src:DIR+'gears.mp4'});
+    gears=document.createElement('video');Object.assign(gears,{muted:true,playsInline:true,preload:'auto',disablePictureInPicture:true,src:DIR+'gears.mp4'+V});
     for(const [k,v] of [['muted',''],['playsinline',''],['aria-hidden','true']])gears.setAttribute(k,v);
     gears.className='gears';Object.assign(gears.style,{position:'absolute',inset:0,width:'100%',height:'100%'});inside.append(gears);
   }
@@ -421,7 +424,7 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
   // 다시 들어온 사람에게는 30일 동안 조립을 건너뛴다. 새로 고침하면 다시 보여 준다
   const again=performance.getEntriesByType('navigation')[0]?.type==='reload';
   if(!still.matches&&(again||Date.now()-seenAt>AGAIN)){
-    film=document.createElement('video');Object.assign(film,{muted:true,playsInline:true,preload:'auto',disablePictureInPicture:true,src:DIR+'assemble.mp4'});
+    film=document.createElement('video');Object.assign(film,{muted:true,playsInline:true,preload:'auto',disablePictureInPicture:true,src:DIR+'assemble.mp4'+V});
     for(const [k,v] of [['muted',''],['playsinline',''],['aria-hidden','true']])film.setAttribute(k,v);
     film.className='film';
     film.addEventListener('playing',()=>film.classList.add('on'),{once:true});
