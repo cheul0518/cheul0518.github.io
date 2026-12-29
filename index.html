@@ -116,7 +116,7 @@ const STEPS_DONE=6,HOLD_E=2.3**2*(1-Math.cos(.09));
 const TAU=Math.PI*2, still=matchMedia('(prefers-reduced-motion:reduce)'), narrow=matchMedia('(max-width:760px)');
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), mix=(a,b,t)=>a+(b-a)*t;
 const ease=(p,a,b)=>{const t=clamp((p-a)/(b-a));return t*t*(3-2*t)};
-const PHYS_DT=1/240, W2=2.3**2, REST_AMP=.1, MAX_AMP=.24, ROTOR_K=13, ROTOR_C=1.3, SWAY_C=.09, SWAY_STICK=.02;
+const PHYS_DT=1/240, W2=2.3**2, REST_AMP=.1, MAX_AMP=.36, ROTOR_K=13, ROTOR_C=1.3, SWAY_C=.09, SWAY_STICK=.02;
 // 사슬(길이 4.76)에 시계(무게중심까지 6.24, 회전 반지름 3.25)가 달린 두 진자. 시계가 사슬보다 훨씬 무거워 사슬은 팽팽하다.
 // 작은 각에서는 두 움직임의 합이다: 함께 흔들리는 것(th)과, 고리에서 꺾이며 4.23배 빠르게 까딱이는 것(q).
 // 사슬은 th에서 시계의 0.86배, q에서는 시계 반대쪽으로 1.525배 기운다. 까딱임은 고리의 마찰로 먼저 멎는다
@@ -227,7 +227,7 @@ const PLACE={"rotor":{"h":[[2.457,-0.06482,15.6667],[0.05622,-2.46394,20.35653],
 // 3D를 실시간으로 그리지 않는다. V4에서 찍어 둔 층(몸통, 밸런스, 로터, 바늘, 유리, 사슬)을 겹쳐 놓고 돌리고 기울이기만 한다
 (()=>{
   const el=document.getElementById('watch'),DIR='clock/',TURN=Math.PI/6;
-  const SEEN='watch-assembled',AGAIN=30*864e5,DOWN=.15,HANDS=[.05,.2,.35],PIN=.17,GLASS=.5,STRIKE=.85,SETTING=[.35,1.4],HIT=-.6,SOFT_HIT=-.32;
+  const SEEN='watch-assembled',AGAIN=30*864e5,DOWN=.15,HANDS=[.05,.2,.35],PIN=.17,GLASS=.5,STRIKE=.85,SETTING=[.35,1.4],HIT=-.88,SOFT_HIT=-.32;
   let seenAt=0;try{seenAt=+localStorage.getItem(SEEN)||0}catch{}
   let film=null,shown=false,over=false,landed=null,played=false,struck=null,told=1;
   const body=document.createElement('div');body.className='body';
